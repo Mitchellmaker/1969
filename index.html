@@ -1,0 +1,1434 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+<title>Trace to Poster</title>
+<style>
+  :root{
+    --bg:#F5EFE6;
+    --card:#FFF9F0;
+    --text:#1F1F1F;
+    --muted:#6d675f;
+    --line:#e7dccf;
+    --olive:#6E7B52;
+    --terracotta:#C76B4F;
+    --ultramarine:#3F5BD8;
+    --mustard:#E0A92E;
+    --soft-shadow:0 12px 30px rgba(80,55,20,0.08);
+    --pill-shadow:0 6px 16px rgba(40,30,15,0.08);
+    --radius:22px;
+    --radius-sm:16px;
+  }
+
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{
+    margin:0;
+    color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:
+      radial-gradient(circle at top left, rgba(255,255,255,0.65), transparent 26%),
+      linear-gradient(180deg, #fbf6ee 0%, var(--bg) 100%);
+  }
+
+  .app{
+    max-width:920px;
+    margin:0 auto;
+    padding:calc(env(safe-area-inset-top,0px) + 14px) 14px calc(env(safe-area-inset-bottom,0px) + 20px);
+  }
+
+  .header{
+    margin-bottom:12px;
+  }
+
+  .title{
+    margin:0;
+    font-size:1.4rem;
+    line-height:1.1;
+    letter-spacing:0.01em;
+  }
+
+  .subtitle{
+    margin:6px 0 0;
+    color:var(--muted);
+    font-size:0.95rem;
+  }
+
+  .top-actions{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:10px;
+    margin:14px 0 14px;
+  }
+
+  .card{
+    background:var(--card);
+    border:1px solid rgba(140,110,70,0.08);
+    border-radius:var(--radius);
+    box-shadow:var(--soft-shadow);
+  }
+
+  .preview-card{
+    padding:14px;
+    margin-bottom:12px;
+  }
+
+  .preview-head{
+    display:flex;
+    align-items:flex-start;
+    justify-content:space-between;
+    gap:10px;
+    margin-bottom:12px;
+  }
+
+  .preview-head h2{
+    margin:0;
+    font-size:1rem;
+  }
+
+  .preview-head p{
+    margin:4px 0 0;
+    color:var(--muted);
+    font-size:0.88rem;
+  }
+
+  .status{
+    color:var(--muted);
+    font-size:0.82rem;
+    white-space:nowrap;
+  }
+
+  .preview-stage{
+    position:relative;
+    min-height:320px;
+    border-radius:18px;
+    overflow:hidden;
+    border:1px solid var(--line);
+    background:
+      linear-gradient(180deg, #fffdf9 0%, #f8efe2 100%);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+  }
+
+  .preview-canvas{
+    display:block;
+    width:100%;
+    height:auto;
+    max-height:60vh;
+    object-fit:contain;
+    background:#fff;
+  }
+
+  .empty{
+    padding:28px 20px;
+    text-align:center;
+    color:var(--muted);
+  }
+
+  .empty strong{
+    display:block;
+    color:var(--text);
+    margin-bottom:6px;
+    font-size:1.04rem;
+  }
+
+  .controls{
+    display:grid;
+    gap:12px;
+  }
+
+  .section{
+    padding:14px;
+  }
+
+  .section h3{
+    margin:0 0 10px;
+    font-size:1rem;
+  }
+
+  .tip{
+    margin:0 0 12px;
+    color:var(--muted);
+    font-size:0.86rem;
+  }
+
+  .btn,
+  .mode-btn,
+  .mini-btn,
+  .toggle-btn{
+    border:none;
+    outline:none;
+    cursor:pointer;
+    font:inherit;
+    font-weight:700;
+    border-radius:999px;
+    transition:transform 0.06s ease, box-shadow 0.2s ease, background 0.2s ease, color 0.2s ease, opacity 0.2s ease;
+    -webkit-appearance:none;
+    appearance:none;
+  }
+
+  .btn:active,
+  .mode-btn:active,
+  .mini-btn:active,
+  .toggle-btn:active{
+    transform:translateY(1px);
+  }
+
+  .btn{
+    min-height:50px;
+    padding:13px 16px;
+    box-shadow:var(--pill-shadow);
+  }
+
+  .btn.primary{
+    background:var(--olive);
+    color:#fff;
+  }
+
+  .btn.secondary{
+    background:#efe5d7;
+    color:var(--text);
+  }
+
+  .mode-row{
+    display:grid;
+    grid-template-columns:repeat(3, 1fr);
+    gap:10px;
+    margin-bottom:12px;
+  }
+
+  .mode-btn{
+    min-height:50px;
+    padding:13px 10px;
+    background:#f0e7d9;
+    color:var(--text);
+    box-shadow:var(--pill-shadow);
+  }
+
+  .mode-btn[data-mode="outline"].active{
+    background:var(--olive);
+    color:#fff;
+  }
+
+  .mode-btn[data-mode="bold"].active{
+    background:var(--ultramarine);
+    color:#fff;
+  }
+
+  .mode-btn[data-mode="shapes"].active{
+    background:var(--terracotta);
+    color:#fff;
+  }
+
+  .slider-grid{
+    display:grid;
+    gap:12px;
+  }
+
+  .slider-block{
+    padding:12px;
+    border:1px solid var(--line);
+    border-radius:18px;
+    background:#fffdf8;
+  }
+
+  .slider-top{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:10px;
+    margin-bottom:10px;
+  }
+
+  .slider-top label{
+    font-weight:700;
+    font-size:0.95rem;
+  }
+
+  .slider-top span{
+    color:var(--muted);
+    font-size:0.88rem;
+    font-weight:700;
+  }
+
+  input[type="range"]{
+    width:100%;
+    margin:0;
+    background:transparent;
+    -webkit-appearance:none;
+    appearance:none;
+  }
+
+  input[type="range"]:focus{
+    outline:none;
+  }
+
+  input[type="range"]::-webkit-slider-runnable-track{
+    height:10px;
+    border-radius:999px;
+    background:linear-gradient(90deg, rgba(224,169,46,0.22), rgba(110,123,82,0.32));
+  }
+
+  input[type="range"]::-webkit-slider-thumb{
+    -webkit-appearance:none;
+    appearance:none;
+    width:28px;
+    height:28px;
+    border-radius:50%;
+    background:var(--mustard);
+    border:3px solid #fff8ee;
+    box-shadow:0 4px 14px rgba(90,70,25,0.2);
+    margin-top:-9px;
+  }
+
+  input[type="range"]::-moz-range-track{
+    height:10px;
+    border-radius:999px;
+    background:linear-gradient(90deg, rgba(224,169,46,0.22), rgba(110,123,82,0.32));
+  }
+
+  input[type="range"]::-moz-range-thumb{
+    width:28px;
+    height:28px;
+    border:none;
+    border-radius:50%;
+    background:var(--mustard);
+    box-shadow:0 4px 14px rgba(90,70,25,0.2);
+  }
+
+  .secondary-controls{
+    display:grid;
+    grid-template-columns:1fr;
+    gap:10px;
+    margin-top:12px;
+  }
+
+  .toggle-row{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+    flex-wrap:wrap;
+  }
+
+  .toggle-btn{
+    min-height:46px;
+    padding:12px 18px;
+    background:#efe5d7;
+    color:var(--text);
+    box-shadow:var(--pill-shadow);
+  }
+
+  .toggle-btn.active{
+    background:var(--text);
+    color:#fff;
+  }
+
+  .thickness-wrap{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+    flex-wrap:wrap;
+  }
+
+  .thickness-label{
+    color:var(--muted);
+    font-size:0.88rem;
+    font-weight:700;
+  }
+
+  .thickness-buttons{
+    display:flex;
+    gap:8px;
+    flex-wrap:wrap;
+  }
+
+  .mini-btn{
+    min-width:42px;
+    min-height:42px;
+    padding:10px 12px;
+    background:#efe5d7;
+    color:var(--text);
+    box-shadow:var(--pill-shadow);
+  }
+
+  .mini-btn.active{
+    background:var(--mustard);
+    color:#fff;
+  }
+
+  .poster-grid-card{
+    display:grid;
+    gap:12px;
+  }
+
+  .field-grid{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:10px;
+  }
+
+  .field{
+    display:flex;
+    flex-direction:column;
+    gap:6px;
+  }
+
+  .field label{
+    font-size:0.84rem;
+    color:var(--muted);
+    font-weight:700;
+  }
+
+  input[type="number"],
+  select{
+    width:100%;
+    min-height:48px;
+    border-radius:16px;
+    border:1px solid var(--line);
+    padding:12px 14px;
+    font:inherit;
+    background:#fffdf8;
+    color:var(--text);
+    outline:none;
+  }
+
+  input[type="number"]:focus,
+  select:focus{
+    border-color:#cdbca5;
+    box-shadow:0 0 0 3px rgba(224,169,46,0.15);
+  }
+
+  .poster-meta{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:10px;
+  }
+
+  .meta-box{
+    background:#fffdf8;
+    border:1px solid var(--line);
+    border-radius:18px;
+    padding:12px;
+  }
+
+  .meta-box .meta-label{
+    color:var(--muted);
+    font-size:0.82rem;
+    margin-bottom:4px;
+    font-weight:700;
+  }
+
+  .meta-box .meta-value{
+    font-size:1rem;
+    font-weight:800;
+  }
+
+  .grid-preview-wrap{
+    border:1px solid var(--line);
+    border-radius:18px;
+    background:#fffdf8;
+    padding:12px;
+  }
+
+  .grid-preview-head{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:10px;
+    margin-bottom:10px;
+  }
+
+  .grid-preview-head strong{
+    font-size:0.95rem;
+  }
+
+  .grid-preview-head span{
+    color:var(--muted);
+    font-size:0.82rem;
+  }
+
+  .poster-grid{
+    display:grid;
+    gap:6px;
+    width:100%;
+  }
+
+  .page-cell{
+    min-height:36px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    border-radius:10px;
+    background:linear-gradient(180deg, #f9f1e4 0%, #f3e9db 100%);
+    border:1px solid #e4d8c8;
+    color:#645d54;
+    font-size:0.76rem;
+    font-weight:700;
+    user-select:none;
+  }
+
+  .export-wrap{
+    margin-top:12px;
+  }
+
+  .export-btn{
+    width:100%;
+    min-height:56px;
+    background:var(--text);
+    color:#fff;
+    font-size:1rem;
+    letter-spacing:0.01em;
+  }
+
+  .export-btn:hover{
+    opacity:0.98;
+  }
+
+  .save-png{
+    width:100%;
+    margin-top:10px;
+  }
+
+  .hidden{display:none!important}
+
+  @media (min-width:760px){
+    .top-actions{
+      grid-template-columns:180px 140px;
+      justify-content:start;
+    }
+
+    .controls{
+      grid-template-columns:1fr 1fr;
+      align-items:start;
+    }
+
+    .slider-grid{
+      grid-template-columns:1fr;
+    }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="header">
+    <h1 class="title">Trace to Poster</h1>
+    <p class="subtitle">Upload an image, make a clean trace, scale it up, and export a tiled poster PDF for printing.</p>
+  </header>
+
+  <div class="top-actions">
+    <label for="fileInput" class="btn primary" style="display:flex;align-items:center;justify-content:center;">Upload Image</label>
+    <button id="resetBtn" class="btn secondary">Reset</button>
+  </div>
+
+  <section class="card preview-card">
+    <div class="preview-head">
+      <div>
+        <h2>Preview</h2>
+        <p>Your traced image updates live as you adjust the controls.</p>
+      </div>
+      <div id="statusText" class="status">No image loaded</div>
+    </div>
+
+    <div class="preview-stage">
+      <canvas id="previewCanvas" class="preview-canvas hidden"></canvas>
+      <div id="emptyState" class="empty">
+        <strong>Upload a photo to begin</strong>
+        Turn it into a printable tracing poster in a few taps.
+      </div>
+    </div>
+  </section>
+
+  <div class="controls">
+    <section class="card section">
+      <h3>Trace Settings</h3>
+      <p class="tip">Tip: Adjust threshold first for clean edges.</p>
+
+      <div class="mode-row">
+        <button class="mode-btn active" data-mode="outline">Outline</button>
+        <button class="mode-btn" data-mode="bold">Bold</button>
+        <button class="mode-btn" data-mode="shapes">Shapes</button>
+      </div>
+
+      <div class="slider-grid">
+        <div class="slider-block">
+          <div class="slider-top">
+            <label for="detailSlider">Detail</label>
+            <span id="detailValue">55</span>
+          </div>
+          <input id="detailSlider" type="range" min="1" max="100" step="1" value="55" />
+        </div>
+
+        <div class="slider-block">
+          <div class="slider-top">
+            <label for="thresholdSlider">Threshold</label>
+            <span id="thresholdValue">110</span>
+          </div>
+          <input id="thresholdSlider" type="range" min="0" max="255" step="1" value="110" />
+        </div>
+
+        <div class="slider-block">
+          <div class="slider-top">
+            <label for="smoothSlider">Smooth</label>
+            <span id="smoothValue">2</span>
+          </div>
+          <input id="smoothSlider" type="range" min="0" max="10" step="1" value="2" />
+        </div>
+      </div>
+
+      <div class="secondary-controls">
+        <div class="toggle-row">
+          <div class="thickness-label">Invert output</div>
+          <button id="invertBtn" class="toggle-btn">Off</button>
+        </div>
+
+        <div class="thickness-wrap">
+          <div class="thickness-label">Thickness</div>
+          <div class="thickness-buttons">
+            <button class="mini-btn active" data-thickness="1">1</button>
+            <button class="mini-btn" data-thickness="2">2</button>
+            <button class="mini-btn" data-thickness="3">3</button>
+            <button class="mini-btn" data-thickness="4">4</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card section poster-grid-card">
+      <div>
+        <h3>Poster Settings</h3>
+        <p class="tip">Set the final size, choose paper, and check how many pages you will print.</p>
+      </div>
+
+      <div class="field-grid">
+        <div class="field">
+          <label for="posterWidth">Width</label>
+          <input id="posterWidth" type="number" min="1" step="0.1" value="100" />
+        </div>
+        <div class="field">
+          <label for="posterHeight">Height</label>
+          <input id="posterHeight" type="number" min="1" step="0.1" value="140" />
+        </div>
+        <div class="field">
+          <label for="unitSelect">Units</label>
+          <select id="unitSelect">
+            <option value="cm" selected>cm</option>
+            <option value="in">inches</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="paperSelect">Paper</label>
+          <select id="paperSelect">
+            <option value="A4" selected>A4</option>
+            <option value="A3">A3</option>
+            <option value="Letter">Letter</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="orientationSelect">Orientation</label>
+          <select id="orientationSelect">
+            <option value="auto" selected>Auto</option>
+            <option value="portrait">Portrait</option>
+            <option value="landscape">Landscape</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="overlapInput">Overlap (mm)</label>
+          <input id="overlapInput" type="number" min="0" max="50" step="1" value="5" />
+        </div>
+      </div>
+
+      <div class="poster-meta">
+        <div class="meta-box">
+          <div class="meta-label">Poster size</div>
+          <div id="posterSizeValue" class="meta-value">100 cm × 140 cm</div>
+        </div>
+        <div class="meta-box">
+          <div class="meta-label">Page grid</div>
+          <div id="pageSummary" class="meta-value">1 × 1 pages</div>
+        </div>
+      </div>
+
+      <div class="grid-preview-wrap">
+        <div class="grid-preview-head">
+          <strong>Grid Preview</strong>
+          <span id="paperSummary">A4 portrait</span>
+        </div>
+        <div id="posterGrid" class="poster-grid"></div>
+      </div>
+    </section>
+  </div>
+
+  <div class="export-wrap">
+    <button id="pdfBtn" class="btn export-btn">Generate Poster PDF</button>
+    <button id="pngBtn" class="btn secondary save-png">Save Trace PNG</button>
+  </div>
+
+  <input id="fileInput" type="file" accept="image/*" class="hidden" />
+  <canvas id="sourceCanvas" class="hidden"></canvas>
+  <canvas id="workCanvas" class="hidden"></canvas>
+  <canvas id="pageCanvas" class="hidden"></canvas>
+</div>
+
+<script>
+(function(){
+  const fileInput = document.getElementById('fileInput');
+  const resetBtn = document.getElementById('resetBtn');
+  const previewCanvas = document.getElementById('previewCanvas');
+  const sourceCanvas = document.getElementById('sourceCanvas');
+  const workCanvas = document.getElementById('workCanvas');
+  const pageCanvas = document.getElementById('pageCanvas');
+  const emptyState = document.getElementById('emptyState');
+  const statusText = document.getElementById('statusText');
+
+  const modeButtons = Array.from(document.querySelectorAll('.mode-btn'));
+  const thicknessButtons = Array.from(document.querySelectorAll('.mini-btn[data-thickness]'));
+  const invertBtn = document.getElementById('invertBtn');
+
+  const detailSlider = document.getElementById('detailSlider');
+  const thresholdSlider = document.getElementById('thresholdSlider');
+  const smoothSlider = document.getElementById('smoothSlider');
+
+  const detailValue = document.getElementById('detailValue');
+  const thresholdValue = document.getElementById('thresholdValue');
+  const smoothValue = document.getElementById('smoothValue');
+
+  const posterWidth = document.getElementById('posterWidth');
+  const posterHeight = document.getElementById('posterHeight');
+  const unitSelect = document.getElementById('unitSelect');
+  const paperSelect = document.getElementById('paperSelect');
+  const orientationSelect = document.getElementById('orientationSelect');
+  const overlapInput = document.getElementById('overlapInput');
+
+  const posterSizeValue = document.getElementById('posterSizeValue');
+  const pageSummary = document.getElementById('pageSummary');
+  const paperSummary = document.getElementById('paperSummary');
+  const posterGrid = document.getElementById('posterGrid');
+
+  const pdfBtn = document.getElementById('pdfBtn');
+  const pngBtn = document.getElementById('pngBtn');
+
+  const state = {
+    imageLoaded:false,
+    imageName:'trace',
+    mode:'outline',
+    invert:false,
+    thickness:1,
+    detail:55,
+    threshold:110,
+    smooth:2,
+    processTimer:null,
+    renderToken:0
+  };
+
+  const papers = {
+    A4:{ w:210, h:297 },
+    A3:{ w:297, h:420 },
+    Letter:{ w:215.9, h:279.4 }
+  };
+
+  function clamp(v, min, max){
+    return Math.max(min, Math.min(max, v));
+  }
+
+  function setStatus(text){
+    statusText.textContent = text;
+  }
+
+  function debounceProcess(){
+    if (!state.imageLoaded) return;
+    if (state.processTimer) clearTimeout(state.processTimer);
+    state.processTimer = setTimeout(processImage, 30);
+  }
+
+  function updateUIValues(){
+    detailValue.textContent = state.detail;
+    thresholdValue.textContent = state.threshold;
+    smoothValue.textContent = state.smooth;
+    detailSlider.value = state.detail;
+    thresholdSlider.value = state.threshold;
+    smoothSlider.value = state.smooth;
+    invertBtn.textContent = state.invert ? 'On' : 'Off';
+    invertBtn.classList.toggle('active', state.invert);
+
+    thicknessButtons.forEach(btn => {
+      btn.classList.toggle('active', Number(btn.dataset.thickness) === state.thickness);
+    });
+
+    modeButtons.forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.mode === state.mode);
+    });
+  }
+
+  function resetApp(){
+    state.imageLoaded = false;
+    state.imageName = 'trace';
+    state.mode = 'outline';
+    state.invert = false;
+    state.thickness = 1;
+    state.detail = 55;
+    state.threshold = 110;
+    state.smooth = 2;
+
+    previewCanvas.width = 1;
+    previewCanvas.height = 1;
+    sourceCanvas.width = 1;
+    sourceCanvas.height = 1;
+    workCanvas.width = 1;
+    workCanvas.height = 1;
+
+    previewCanvas.classList.add('hidden');
+    emptyState.classList.remove('hidden');
+
+    updateUIValues();
+    renderPosterInfo();
+    setStatus('No image loaded');
+  }
+
+  function loadImageFromFile(file){
+    if (!file) return;
+    const img = new Image();
+    state.imageName = (file.name || 'trace').replace(/\.[^.]+$/, '');
+
+    img.onload = function(){
+      const maxSide = 1800;
+      let w = img.naturalWidth;
+      let h = img.naturalHeight;
+
+      if (w > maxSide || h > maxSide){
+        const scale = Math.min(maxSide / w, maxSide / h);
+        w = Math.max(1, Math.round(w * scale));
+        h = Math.max(1, Math.round(h * scale));
+      }
+
+      sourceCanvas.width = w;
+      sourceCanvas.height = h;
+      const sctx = sourceCanvas.getContext('2d', { willReadFrequently:true });
+      sctx.clearRect(0,0,w,h);
+      sctx.drawImage(img, 0, 0, w, h);
+
+      state.imageLoaded = true;
+      previewCanvas.classList.remove('hidden');
+      emptyState.classList.add('hidden');
+
+      autoFitPosterSize(w, h);
+      setStatus(w + ' × ' + h + ' px');
+      processImage();
+    };
+
+    img.onerror = function(){
+      alert('Could not load that image.');
+    };
+
+    img.src = URL.createObjectURL(file);
+  }
+
+  function autoFitPosterSize(w, h){
+    const unit = unitSelect.value;
+    const longSideCm = 100;
+    let outW, outH;
+
+    if (w >= h){
+      outW = longSideCm;
+      outH = longSideCm * (h / w);
+    } else {
+      outH = longSideCm;
+      outW = longSideCm * (w / h);
+    }
+
+    if (unit === 'cm'){
+      posterWidth.value = formatOne(outW);
+      posterHeight.value = formatOne(outH);
+    } else {
+      posterWidth.value = formatOne(outW / 2.54);
+      posterHeight.value = formatOne(outH / 2.54);
+    }
+    renderPosterInfo();
+  }
+
+  function formatOne(v){
+    return (Math.round(v * 10) / 10).toFixed(1).replace(/\.0$/,'');
+  }
+
+  function mmFromUnit(value, unit){
+    const v = parseFloat(value) || 0;
+    return unit === 'cm' ? v * 10 : v * 25.4;
+  }
+
+  function getPosterSizeMM(){
+    return {
+      w: Math.max(1, mmFromUnit(posterWidth.value, unitSelect.value)),
+      h: Math.max(1, mmFromUnit(posterHeight.value, unitSelect.value))
+    };
+  }
+
+  function pagesNeeded(total, page, overlap){
+    if (total <= page) return 1;
+    const step = Math.max(1, page - overlap);
+    return Math.ceil((total - page) / step) + 1;
+  }
+
+  function calcPages(posterW, posterH, pageW, pageH, overlap){
+    const x = pagesNeeded(posterW, pageW, overlap);
+    const y = pagesNeeded(posterH, pageH, overlap);
+    return { x, y, total:x * y };
+  }
+
+  function getPaperDimsMM(){
+    const base = papers[paperSelect.value] || papers.A4;
+    const portrait = { w:base.w, h:base.h, label:'portrait' };
+    const landscape = { w:base.h, h:base.w, label:'landscape' };
+
+    if (orientationSelect.value === 'portrait') return portrait;
+    if (orientationSelect.value === 'landscape') return landscape;
+
+    const poster = getPosterSizeMM();
+    const overlap = clamp(parseFloat(overlapInput.value) || 0, 0, 50);
+    const p1 = calcPages(poster.w, poster.h, portrait.w, portrait.h, overlap);
+    const p2 = calcPages(poster.w, poster.h, landscape.w, landscape.h, overlap);
+
+    if (p2.total < p1.total) return landscape;
+    if (p1.total < p2.total) return portrait;
+    return poster.w >= poster.h ? landscape : portrait;
+  }
+
+  function renderPosterInfo(){
+    const unitLabel = unitSelect.value === 'cm' ? 'cm' : 'in';
+    posterSizeValue.textContent = (posterWidth.value || '0') + ' ' + unitLabel + ' × ' + (posterHeight.value || '0') + ' ' + unitLabel;
+
+    const poster = getPosterSizeMM();
+    const paper = getPaperDimsMM();
+    const overlap = clamp(parseFloat(overlapInput.value) || 0, 0, 50);
+    const pages = calcPages(poster.w, poster.h, paper.w, paper.h, overlap);
+
+    pageSummary.textContent = pages.x + ' × ' + pages.y + ' pages';
+    paperSummary.textContent = paperSelect.value + ' ' + paper.label + ' - overlap ' + overlap + ' mm';
+
+    posterGrid.innerHTML = '';
+    const cols = Math.min(pages.x, 8);
+    posterGrid.style.gridTemplateColumns = 'repeat(' + cols + ', 1fr)';
+
+    const shown = Math.min(pages.total, 120);
+    for (let i = 0; i < shown; i++){
+      const cell = document.createElement('div');
+      cell.className = 'page-cell';
+      cell.textContent = i + 1;
+      posterGrid.appendChild(cell);
+    }
+    if (pages.total > shown){
+      const cell = document.createElement('div');
+      cell.className = 'page-cell';
+      cell.textContent = '...';
+      posterGrid.appendChild(cell);
+    }
+  }
+
+  function toGrayArray(imageData){
+    const d = imageData.data;
+    const out = new Uint8ClampedArray(imageData.width * imageData.height);
+    for (let i = 0, j = 0; i < d.length; i += 4, j++){
+      out[j] = Math.round(d[i] * 0.299 + d[i+1] * 0.587 + d[i+2] * 0.114);
+    }
+    return out;
+  }
+
+  function boxBlurGray(src, w, h, radius){
+    if (radius <= 0) return new Uint8ClampedArray(src);
+    let tmp = new Uint8ClampedArray(src.length);
+    let out = new Uint8ClampedArray(src.length);
+
+    for (let y = 0; y < h; y++){
+      for (let x = 0; x < w; x++){
+        let sum = 0;
+        let count = 0;
+        for (let k = -radius; k <= radius; k++){
+          const xx = x + k;
+          if (xx >= 0 && xx < w){
+            sum += src[y * w + xx];
+            count++;
+          }
+        }
+        tmp[y * w + x] = Math.round(sum / count);
+      }
+    }
+
+    for (let x = 0; x < w; x++){
+      for (let y = 0; y < h; y++){
+        let sum = 0;
+        let count = 0;
+        for (let k = -radius; k <= radius; k++){
+          const yy = y + k;
+          if (yy >= 0 && yy < h){
+            sum += tmp[yy * w + x];
+            count++;
+          }
+        }
+        out[y * w + x] = Math.round(sum / count);
+      }
+    }
+
+    return out;
+  }
+
+  function dilateBinary(src, w, h, radius){
+    if (radius <= 1) return src;
+    let current = new Uint8Array(src);
+
+    for (let pass = 1; pass < radius; pass++){
+      const out = new Uint8Array(current);
+      for (let y = 0; y < h; y++){
+        for (let x = 0; x < w; x++){
+          const idx = y * w + x;
+          if (!current[idx]) continue;
+          if (x > 0) out[idx - 1] = 1;
+          if (x < w - 1) out[idx + 1] = 1;
+          if (y > 0) out[idx - w] = 1;
+          if (y < h - 1) out[idx + w] = 1;
+          if (x > 0 && y > 0) out[idx - w - 1] = 1;
+          if (x < w - 1 && y > 0) out[idx - w + 1] = 1;
+          if (x > 0 && y < h - 1) out[idx + w - 1] = 1;
+          if (x < w - 1 && y < h - 1) out[idx + w + 1] = 1;
+        }
+      }
+      current = out;
+    }
+    return current;
+  }
+
+  function renderBinaryToCanvas(binary, w, h, invert){
+    workCanvas.width = w;
+    workCanvas.height = h;
+    const ctx = workCanvas.getContext('2d', { willReadFrequently:true });
+    const imageData = ctx.createImageData(w, h);
+    const d = imageData.data;
+    const bg = invert ? 0 : 255;
+    const fg = invert ? 255 : 0;
+
+    for (let i = 0, j = 0; j < binary.length; i += 4, j++){
+      const c = binary[j] ? fg : bg;
+      d[i] = c;
+      d[i+1] = c;
+      d[i+2] = c;
+      d[i+3] = 255;
+    }
+
+    ctx.putImageData(imageData, 0, 0);
+  }
+
+  function buildOutline(gray, w, h){
+    const blurRadius = clamp(state.smooth, 0, 10);
+    const blurred = boxBlurGray(gray, w, h, blurRadius);
+    const out = new Uint8Array(w * h);
+
+    const threshold = state.threshold;
+    const detailFactor = 0.55 + (state.detail / 100) * 1.25;
+
+    for (let y = 1; y < h - 1; y++){
+      for (let x = 1; x < w - 1; x++){
+        const i = y * w + x;
+        const gx = Math.abs(blurred[i - 1] - blurred[i + 1]);
+        const gy = Math.abs(blurred[i - w] - blurred[i + w]);
+        const g1 = Math.abs(blurred[i - w - 1] - blurred[i + w + 1]);
+        const g2 = Math.abs(blurred[i - w + 1] - blurred[i + w - 1]);
+        const strength = (gx + gy + (g1 + g2) * 0.6) * detailFactor;
+        if (strength > threshold) out[i] = 1;
+      }
+    }
+
+    return dilateBinary(out, w, h, state.thickness + 1);
+  }
+
+  function buildBold(gray, w, h){
+    const blurRadius = clamp(state.smooth + 1, 0, 10);
+    const blurred = boxBlurGray(gray, w, h, blurRadius);
+    const bw = new Uint8Array(w * h);
+    const edge = new Uint8Array(w * h);
+
+    const t = state.threshold;
+    const bias = Math.round((state.detail - 50) * 0.7);
+
+    for (let i = 0; i < blurred.length; i++){
+      bw[i] = blurred[i] < clamp(t + bias, 0, 255) ? 1 : 0;
+    }
+
+    for (let y = 1; y < h - 1; y++){
+      for (let x = 1; x < w - 1; x++){
+        const i = y * w + x;
+        const v = bw[i];
+        let diff = 0;
+        if (bw[i - 1] !== v) diff++;
+        if (bw[i + 1] !== v) diff++;
+        if (bw[i - w] !== v) diff++;
+        if (bw[i + w] !== v) diff++;
+        if (bw[i - w - 1] !== v) diff++;
+        if (bw[i - w + 1] !== v) diff++;
+        if (bw[i + w - 1] !== v) diff++;
+        if (bw[i + w + 1] !== v) diff++;
+        if (diff >= 2) edge[i] = 1;
+      }
+    }
+
+    return dilateBinary(edge, w, h, Math.max(2, state.thickness + 2));
+  }
+
+  function buildShapes(gray, w, h){
+    const tempCanvas = document.createElement('canvas');
+    const tempCtx = tempCanvas.getContext('2d', { willReadFrequently:true });
+
+    const baseScale = 0.06 + (state.detail / 100) * 0.18;
+    const sw = clamp(Math.round(w * baseScale), 24, 260);
+    const sh = clamp(Math.round(h * baseScale), 24, 260);
+
+    tempCanvas.width = sw;
+    tempCanvas.height = sh;
+    tempCtx.imageSmoothingEnabled = true;
+    tempCtx.clearRect(0,0,sw,sh);
+    tempCtx.drawImage(sourceCanvas, 0, 0, sw, sh);
+
+    let smallGray = toGrayArray(tempCtx.getImageData(0,0,sw,sh));
+    smallGray = boxBlurGray(smallGray, sw, sh, clamp(state.smooth + 1, 0, 8));
+
+    const levels = 3 + Math.round(state.detail / 22);
+    const quant = new Uint8Array(sw * sh);
+
+    for (let i = 0; i < smallGray.length; i++){
+      const v = smallGray[i];
+      quant[i] = Math.round((v / 255) * levels) * (255 / levels);
+    }
+
+    const edgeSmall = new Uint8Array(sw * sh);
+    const sensitivity = clamp(6 + Math.round((255 - state.threshold) * 0.3), 4, 70);
+
+    for (let y = 1; y < sh - 1; y++){
+      for (let x = 1; x < sw - 1; x++){
+        const i = y * sw + x;
+        const v = quant[i];
+        const dx = Math.abs(v - quant[i + 1]);
+        const dy = Math.abs(v - quant[i + sw]);
+        if (dx > sensitivity || dy > sensitivity){
+          edgeSmall[i] = 1;
+        }
+      }
+    }
+
+    const edgeBig = new Uint8Array(w * h);
+    for (let y = 0; y < h; y++){
+      const sy = Math.min(sh - 1, Math.floor((y / h) * sh));
+      for (let x = 0; x < w; x++){
+        const sx = Math.min(sw - 1, Math.floor((x / w) * sw));
+        edgeBig[y * w + x] = edgeSmall[sy * sw + sx];
+      }
+    }
+
+    return dilateBinary(edgeBig, w, h, Math.max(2, state.thickness + 1));
+  }
+
+  function drawPreview(){
+    previewCanvas.width = workCanvas.width;
+    previewCanvas.height = workCanvas.height;
+    const ctx = previewCanvas.getContext('2d');
+    ctx.imageSmoothingEnabled = false;
+    ctx.clearRect(0,0,previewCanvas.width, previewCanvas.height);
+    ctx.drawImage(workCanvas, 0, 0);
+  }
+
+  function processImage(){
+    if (!state.imageLoaded) return;
+    const token = ++state.renderToken;
+    setStatus('Processing...');
+
+    requestAnimationFrame(() => {
+      if (token !== state.renderToken) return;
+
+      const sctx = sourceCanvas.getContext('2d', { willReadFrequently:true });
+      const w = sourceCanvas.width;
+      const h = sourceCanvas.height;
+      const gray = toGrayArray(sctx.getImageData(0, 0, w, h));
+
+      let binary;
+      if (state.mode === 'outline') binary = buildOutline(gray, w, h);
+      else if (state.mode === 'bold') binary = buildBold(gray, w, h);
+      else binary = buildShapes(gray, w, h);
+
+      renderBinaryToCanvas(binary, w, h, state.invert);
+      drawPreview();
+      renderPosterInfo();
+      setStatus(w + ' × ' + h + ' px');
+    });
+  }
+
+  function savePNG(){
+    if (!state.imageLoaded){
+      alert('Upload an image first.');
+      return;
+    }
+    workCanvas.toBlob(function(blob){
+      if (!blob){
+        alert('Could not create PNG.');
+        return;
+      }
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = state.imageName + '-trace.png';
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1200);
+    }, 'image/png');
+  }
+
+  function dataURLToUint8Array(dataURL){
+    const base64 = dataURL.split(',')[1];
+    const raw = atob(base64);
+    const bytes = new Uint8Array(raw.length);
+    for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+    return bytes;
+  }
+
+  function strToBytes(str){
+    return new TextEncoder().encode(str);
+  }
+
+  function concatBytes(parts){
+    let total = 0;
+    for (const p of parts) total += p.length;
+    const out = new Uint8Array(total);
+    let offset = 0;
+    for (const p of parts){
+      out.set(p, offset);
+      offset += p.length;
+    }
+    return out;
+  }
+
+  function buildSimplePdf(pageJpegs, pageWidthPt, pageHeightPt){
+    let objectIndex = 1;
+    const catalogId = objectIndex++;
+    const pagesId = objectIndex++;
+    const pageIds = [];
+    const contentIds = [];
+    const imageIds = [];
+
+    for (let i = 0; i < pageJpegs.length; i++){
+      pageIds.push(objectIndex++);
+      contentIds.push(objectIndex++);
+      imageIds.push(objectIndex++);
+    }
+
+    const objects = [];
+
+    function addObject(id, bytes){
+      objects.push({ id, bytes });
+    }
+
+    addObject(catalogId, strToBytes(
+      catalogId + ' 0 obj\n<< /Type /Catalog /Pages ' + pagesId + ' 0 R >>\nendobj\n'
+    ));
+
+    const kids = pageIds.map(id => id + ' 0 R').join(' ');
+    addObject(pagesId, strToBytes(
+      pagesId + ' 0 obj\n<< /Type /Pages /Count ' + pageIds.length + ' /Kids [ ' + kids + ' ] >>\nendobj\n'
+    ));
+
+    for (let i = 0; i < pageJpegs.length; i++){
+      const pageId = pageIds[i];
+      const contentId = contentIds[i];
+      const imageId = imageIds[i];
+      const content = 'q\n' + pageWidthPt.toFixed(2) + ' 0 0 ' + pageHeightPt.toFixed(2) + ' 0 0 cm\n/Im0 Do\nQ\n';
+
+      addObject(pageId, strToBytes(
+        pageId + ' 0 obj\n<< /Type /Page /Parent ' + pagesId + ' 0 R /MediaBox [0 0 ' + pageWidthPt.toFixed(2) + ' ' + pageHeightPt.toFixed(2) + '] /Resources << /XObject << /Im0 ' + imageId + ' 0 R >> >> /Contents ' + contentId + ' 0 R >>\nendobj\n'
+      ));
+
+      addObject(contentId, strToBytes(
+        contentId + ' 0 obj\n<< /Length ' + content.length + ' >>\nstream\n' + content + 'endstream\nendobj\n'
+      ));
+
+      const img = pageJpegs[i];
+      const header = strToBytes(
+        imageId + ' 0 obj\n<< /Type /XObject /Subtype /Image /Width ' + img.width + ' /Height ' + img.height + ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' + img.bytes.length + ' >>\nstream\n'
+      );
+      const footer = strToBytes('\nendstream\nendobj\n');
+      addObject(imageId, concatBytes([header, img.bytes, footer]));
+    }
+
+    objects.sort((a,b) => a.id - b.id);
+
+    const header = strToBytes('%PDF-1.3\n%\xFF\xFF\xFF\xFF\n');
+    const bodyParts = [header];
+    const xref = [];
+    let offset = header.length;
+
+    for (const obj of objects){
+      xref[obj.id] = offset;
+      bodyParts.push(obj.bytes);
+      offset += obj.bytes.length;
+    }
+
+    const xrefStart = offset;
+    let xrefStr = 'xref\n0 ' + (objects.length + 1) + '\n';
+    xrefStr += '0000000000 65535 f \n';
+    for (let i = 1; i <= objects.length; i++){
+      xrefStr += String(xref[i]).padStart(10, '0') + ' 00000 n \n';
+    }
+
+    const trailer = 'trailer\n<< /Size ' + (objects.length + 1) + ' /Root ' + catalogId + ' 0 R >>\nstartxref\n' + xrefStart + '\n%%EOF';
+    bodyParts.push(strToBytes(xrefStr + trailer));
+
+    return new Blob([concatBytes(bodyParts)], { type:'application/pdf' });
+  }
+
+  function renderPageCanvas(pageX, pageY, posterWmm, posterHmm, pageWmm, pageHmm, overlapMm){
+    const pxPerMm = 6;
+    const outW = Math.max(900, Math.round(pageWmm * pxPerMm));
+    const outH = Math.max(1200, Math.round(pageHmm * pxPerMm));
+
+    pageCanvas.width = outW;
+    pageCanvas.height = outH;
+
+    const ctx = pageCanvas.getContext('2d');
+    ctx.imageSmoothingEnabled = false;
+    ctx.fillStyle = state.invert ? '#000' : '#fff';
+    ctx.fillRect(0, 0, outW, outH);
+
+    const stepX = Math.max(1, pageWmm - overlapMm);
+    const stepY = Math.max(1, pageHmm - overlapMm);
+
+    const startXmm = pageX * stepX;
+    const startYmm = pageY * stepY;
+
+    const sx = (startXmm / posterWmm) * workCanvas.width;
+    const sy = (startYmm / posterHmm) * workCanvas.height;
+    const sw = (pageWmm / posterWmm) * workCanvas.width;
+    const sh = (pageHmm / posterHmm) * workCanvas.height;
+
+    ctx.drawImage(workCanvas, sx, sy, sw, sh, 0, 0, outW, outH);
+
+    ctx.strokeStyle = state.invert ? 'rgba(255,255,255,0.22)' : 'rgba(0,0,0,0.18)';
+    ctx.lineWidth = Math.max(1, Math.round(outW / 320));
+    ctx.strokeRect(0, 0, outW, outH);
+
+    const pagesAcross = pagesNeeded(posterWmm, pageWmm, overlapMm);
+    const pageNumber = pageY * pagesAcross + pageX + 1;
+    ctx.fillStyle = state.invert ? 'rgba(255,255,255,0.85)' : 'rgba(0,0,0,0.75)';
+    ctx.font = Math.max(18, Math.round(outW / 36)) + 'px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+    ctx.fillText('Page ' + pageNumber, Math.round(outW * 0.03), Math.round(outH * 0.03));
+  }
+
+  async function downloadPDF(){
+    if (!state.imageLoaded){
+      alert('Upload an image first.');
+      return;
+    }
+
+    const poster = getPosterSizeMM();
+    const paper = getPaperDimsMM();
+    const overlap = clamp(parseFloat(overlapInput.value) || 0, 0, 50);
+    const pages = calcPages(poster.w, poster.h, paper.w, paper.h, overlap);
+
+    if (pages.total > 120){
+      const ok = confirm('This poster needs ' + pages.total + ' pages. Continue?');
+      if (!ok) return;
+    }
+
+    setStatus('Building PDF...');
+    pdfBtn.disabled = true;
+
+    try{
+      const pageWidthPt = paper.w * 72 / 25.4;
+      const pageHeightPt = paper.h * 72 / 25.4;
+      const jpegPages = [];
+
+      for (let y = 0; y < pages.y; y++){
+        for (let x = 0; x < pages.x; x++){
+          renderPageCanvas(x, y, poster.w, poster.h, paper.w, paper.h, overlap);
+          jpegPages.push({
+            width: pageCanvas.width,
+            height: pageCanvas.height,
+            bytes: dataURLToUint8Array(pageCanvas.toDataURL('image/jpeg', 0.92))
+          });
+        }
+      }
+
+      const blob = buildSimplePdf(jpegPages, pageWidthPt, pageHeightPt);
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = state.imageName + '-poster.pdf';
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+      setStatus('PDF ready');
+    } catch (err){
+      console.error(err);
+      alert('Could not create the PDF on this device.');
+      setStatus('Export failed');
+    } finally {
+      pdfBtn.disabled = false;
+    }
+  }
+
+  fileInput.addEventListener('change', function(e){
+    const file = e.target.files && e.target.files[0];
+    loadImageFromFile(file);
+    fileInput.value = '';
+  });
+
+  resetBtn.addEventListener('click', resetApp);
+
+  modeButtons.forEach(btn => {
+    btn.addEventListener('click', function(){
+      state.mode = btn.dataset.mode;
+      updateUIValues();
+      debounceProcess();
+    });
+  });
+
+  thicknessButtons.forEach(btn => {
+    btn.addEventListener('click', function(){
+      state.thickness = Number(btn.dataset.thickness);
+      updateUIValues();
+      debounceProcess();
+    });
+  });
+
+  invertBtn.addEventListener('click', function(){
+    state.invert = !state.invert;
+    updateUIValues();
+    debounceProcess();
+  });
+
+  detailSlider.addEventListener('input', function(){
+    state.detail = Number(this.value);
+    updateUIValues();
+    debounceProcess();
+  });
+
+  thresholdSlider.addEventListener('input', function(){
+    state.threshold = Number(this.value);
+    updateUIValues();
+    debounceProcess();
+  });
+
+  smoothSlider.addEventListener('input', function(){
+    state.smooth = Number(this.value);
+    updateUIValues();
+    debounceProcess();
+  });
+
+  [posterWidth, posterHeight, unitSelect, paperSelect, orientationSelect, overlapInput].forEach(el => {
+    el.addEventListener('input', renderPosterInfo);
+    el.addEventListener('change', renderPosterInfo);
+  });
+
+  pngBtn.addEventListener('click', savePNG);
+  pdfBtn.addEventListener('click', downloadPDF);
+
+  updateUIValues();
+  renderPosterInfo();
+  setStatus('No image loaded');
+})();
+</script>
+</body>
+</html>
